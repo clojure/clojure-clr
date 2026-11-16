@@ -1136,6 +1136,8 @@ namespace clojure.lang
 
         public static object divide(Object x, long y) { return divide(x, (Object)y); }
 
+        public static decimal divide(decimal x, decimal y) { return x / y; }
+
 
         // missing divide: uu du ud lu ul uo ou
 
@@ -1189,6 +1191,8 @@ namespace clojure.lang
 
 
         public static object quotient(Object x, long y) { if (x is long l) return quotient(l, y); return quotient(x, (Object)y); }
+
+        public static decimal quotient(decimal x, decimal y) { return decimal.Truncate(x / y); }
 
 
         // missing divide:  du ud lu ul uo ou
@@ -1246,6 +1250,8 @@ namespace clojure.lang
 
 
         public static object remainder(Object x, long y) { if (x is long l) return remainder(l, y); return remainder(x, (Object)y); }
+
+        public static decimal remainder(decimal x, decimal y) { return x % y; }
 
         // missing remainder:  du ud lu ul uo ou
 

@@ -366,7 +366,7 @@ namespace clojure.lang
                             // both by-ref, check element type
                             Type elementType = paramType.GetElementType();
                             Type bindingType = ha.LocalBinding.IsArg ? ha.LocalBinding.DeclaredType : (ha.LocalBinding.PrimitiveType ?? typeof(object));
-                            if (!bindingType.IsAssignableFrom(elementType) && !(bindingType.IsPrimitive && elementType.IsPrimitive))
+                            if (!bindingType.IsAssignableFrom(elementType) && !(HostExpr.IsPrimitiveOrDecimal(bindingType) && HostExpr.IsPrimitiveOrDecimal(elementType)))
                                 return false;
                             break;
 

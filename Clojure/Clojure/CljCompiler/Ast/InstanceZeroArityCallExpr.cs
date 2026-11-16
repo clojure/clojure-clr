@@ -116,7 +116,7 @@ namespace clojure.lang.CljCompiler.Ast
             List<ParameterExpression> paramExprs = new List<ParameterExpression>();
             List<Type> paramTypes = new List<Type>();
 
-            Type paramType = _target.HasClrType && _target.ClrType != null && _target.ClrType.IsPrimitive ? _target.ClrType : typeof(object);
+            Type paramType = _target.HasClrType && _target.ClrType != null && HostExpr.IsPrimitiveOrDecimal(_target.ClrType) ? _target.ClrType : typeof(object);
             ParameterExpression param = Expression.Parameter(paramType);
             paramExprs.Add(param);
             paramTypes.Add(paramType);

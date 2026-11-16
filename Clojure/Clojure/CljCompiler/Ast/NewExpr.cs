@@ -220,7 +220,7 @@ namespace clojure.lang.CljCompiler.Ast
             {
                 i++;
                 Expr e = ha.ArgExpr;
-                Type argType = e.HasClrType && e.ClrType != null && e.ClrType.IsPrimitive ? e.ClrType : typeof(object);
+                Type argType = e.HasClrType && e.ClrType != null && HostExpr.IsPrimitiveOrDecimal(e.ClrType) ? e.ClrType : typeof(object);
 
                 switch (ha.ParamType)
                 {
@@ -278,7 +278,7 @@ namespace clojure.lang.CljCompiler.Ast
             {
                 i++;
                 Expr e = ha.ArgExpr;
-                Type argType = e.HasClrType && e.ClrType != null && e.ClrType.IsPrimitive ? e.ClrType : typeof(object);
+                Type argType = e.HasClrType && e.ClrType != null && HostExpr.IsPrimitiveOrDecimal(e.ClrType) ? e.ClrType : typeof(object);
 
                 switch (ha.ParamType)
                 {

@@ -9,14 +9,14 @@
  **/
 
 
+using Microsoft.Scripting.Actions.Calls;
+using Microsoft.Scripting.Runtime;
+using Microsoft.Scripting.Utils;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Reflection;
-using Microsoft.Scripting.Actions.Calls;
-using Microsoft.Scripting.Runtime;
-using Microsoft.Scripting.Utils;
 
 namespace clojure.lang.Runtime
 {
@@ -50,7 +50,7 @@ namespace clojure.lang.Runtime
                 return false;
             }
 
-            if (!Util.IsPrimitiveNumeric(fromType) && toType.IsAssignableFrom(fromType))
+            if ((!Util.IsPrimitiveNumeric(fromType) || fromType == typeof(decimal)) && toType.IsAssignableFrom(fromType))
             {
                 return true;
             }
@@ -155,7 +155,7 @@ namespace clojure.lang.Runtime
             if (toType.IsGenericType)
             {
                 Type genTo = toType.GetGenericTypeDefinition();
-                if (genTo == typeof(IList<>) )
+                if (genTo == typeof(IList<>))
                 {
                     return typeof(IList<object>).IsAssignableFrom(fromType);
                 }
@@ -166,9 +166,9 @@ namespace clojure.lang.Runtime
                         return true;
                     }
                 }
-                else if (genTo == typeof(IDictionary<,>) )
+                else if (genTo == typeof(IDictionary<,>))
                 {
-                    return typeof(IDictionary<object,object>).IsAssignableFrom(fromType);
+                    return typeof(IDictionary<object, object>).IsAssignableFrom(fromType);
                 }
             }
 
@@ -370,7 +370,7 @@ namespace clojure.lang.Runtime
         }
 
         #region Cached Type instances
- 
+
         private static readonly Type BigIntegerType = typeof(BigInteger);
         private static readonly Type BigDecimalType = typeof(BigDecimal);
         private static readonly Type BigIntType = typeof(BigInt);
@@ -399,9 +399,9 @@ namespace clojure.lang.Runtime
                         case TypeCode.Int16:
                         case TypeCode.Int32:
                         case TypeCode.Int64:
-                        //case TypeCode.Single:
-                        //case TypeCode.Double:
-                        //case TypeCode.Decimal:
+                            //case TypeCode.Single:
+                            //case TypeCode.Double:
+                            //case TypeCode.Decimal:
                             return true;
                         default:
                             if (toType == BigIntegerType) return true;
@@ -418,9 +418,9 @@ namespace clojure.lang.Runtime
                         case TypeCode.UInt32:
                         //case TypeCode.Int64:
                         case TypeCode.UInt64:
-                        //case TypeCode.Single:
-                        //case TypeCode.Double:
-                        //case TypeCode.Decimal:
+                            //case TypeCode.Single:
+                            //case TypeCode.Double:
+                            //case TypeCode.Decimal:
                             return true;
                         default:
                             if (toType == BigIntegerType) return true;
@@ -433,9 +433,9 @@ namespace clojure.lang.Runtime
                     {
                         case TypeCode.Int32:
                         case TypeCode.Int64:
-                        //case TypeCode.Single:
-                        //case TypeCode.Double:
-                        //case TypeCode.Decimal:
+                            //case TypeCode.Single:
+                            //case TypeCode.Double:
+                            //case TypeCode.Decimal:
                             return true;
                         default:
                             if (toType == BigIntegerType) return true;
@@ -450,9 +450,9 @@ namespace clojure.lang.Runtime
                         case TypeCode.UInt32:
                         //case TypeCode.Int64:
                         case TypeCode.UInt64:
-                        //case TypeCode.Single:
-                        //case TypeCode.Double:
-                        //case TypeCode.Decimal:
+                            //case TypeCode.Single:
+                            //case TypeCode.Double:
+                            //case TypeCode.Decimal:
                             return true;
                         default:
                             if (toType == BigIntegerType) return true;
@@ -464,9 +464,9 @@ namespace clojure.lang.Runtime
                     switch (Type.GetTypeCode(toType))
                     {
                         case TypeCode.Int64:
-                        //case TypeCode.Single:
-                        //case TypeCode.Double:
-                        //case TypeCode.Decimal:
+                            //case TypeCode.Single:
+                            //case TypeCode.Double:
+                            //case TypeCode.Decimal:
                             return true;
                         default:
                             if (toType == BigIntegerType) return true;
@@ -479,9 +479,9 @@ namespace clojure.lang.Runtime
                     {
                         //case TypeCode.Int64:
                         case TypeCode.UInt64:
-                        //case TypeCode.Single:
-                        //case TypeCode.Double:
-                        //case TypeCode.Decimal:
+                            //case TypeCode.Single:
+                            //case TypeCode.Double:
+                            //case TypeCode.Decimal:
                             return true;
                         default:
                             if (toType == BigIntegerType) return true;
@@ -555,149 +555,149 @@ namespace clojure.lang.Runtime
         }
 
 
-//        //private static bool HasNarrowingConversion(Type fromType, Type toType, NarrowingLevel level)
-//        //{
-//        //    if (level == NarrowingLevel.Three)
-//        //    {
-//        //        if (toType == CharType && fromType == StringType) return true;
-//        //        if (toType == StringType && fromType == CharType) return true;
+        //        //private static bool HasNarrowingConversion(Type fromType, Type toType, NarrowingLevel level)
+        //        //{
+        //        //    if (level == NarrowingLevel.Three)
+        //        //    {
+        //        //        if (toType == CharType && fromType == StringType) return true;
+        //        //        if (toType == StringType && fromType == CharType) return true;
 
-//        //        //Check if there is an implicit convertor defined on fromType to toType
-//        //        if (HasImplicitConversion(fromType, toType))
-//        //        {
-//        //            return true;
-//        //        }
-//        //    }
+        //        //        //Check if there is an implicit convertor defined on fromType to toType
+        //        //        if (HasImplicitConversion(fromType, toType))
+        //        //        {
+        //        //            return true;
+        //        //        }
+        //        //    }
 
-//        //    if (toType == DoubleType && fromType == DecimalType) return true;
-//        //    if (toType == SingleType && fromType == DecimalType) return true;
+        //        //    if (toType == DoubleType && fromType == DecimalType) return true;
+        //        //    if (toType == SingleType && fromType == DecimalType) return true;
 
-//        //    //if (toType.IsArray)
-//        //    //{
-//        //    //    return typeof(PythonTuple).IsAssignableFrom(fromType);
-//        //    //}
+        //        //    //if (toType.IsArray)
+        //        //    //{
+        //        //    //    return typeof(PythonTuple).IsAssignableFrom(fromType);
+        //        //    //}
 
-//        //    if (level == NarrowingLevel.Three)
-//        //    {
-//        //        if (IsNumeric(fromType) && IsNumeric(toType))
-//        //        {
-//        //            if (fromType != typeof(float) && fromType != typeof(double) && fromType != typeof(decimal))
-//        //            {
-//        //                return true;
-//        //            }
-//        //        }
-//        //        if (fromType == typeof(bool) && IsNumeric(toType)) return true;
+        //        //    if (level == NarrowingLevel.Three)
+        //        //    {
+        //        //        if (IsNumeric(fromType) && IsNumeric(toType))
+        //        //        {
+        //        //            if (fromType != typeof(float) && fromType != typeof(double) && fromType != typeof(decimal))
+        //        //            {
+        //        //                return true;
+        //        //            }
+        //        //        }
+        //        //        if (fromType == typeof(bool) && IsNumeric(toType)) return true;
 
-//        //        if (toType == CharType && fromType == StringType) return true;
-//        //        if (toType == Int32Type && fromType == BooleanType) return true;
+        //        //        if (toType == CharType && fromType == StringType) return true;
+        //        //        if (toType == Int32Type && fromType == BooleanType) return true;
 
-//        //        // Everything can convert to Boolean in Python
-//        //        if (toType == BooleanType) return true;
+        //        //        // Everything can convert to Boolean in Python
+        //        //        if (toType == BooleanType) return true;
 
-//        //        // TODO: Figure out Clojure equivalent
-//        //        //if (DelegateType.IsAssignableFrom(toType) && IsPythonType(fromType)) return true;
-//        //        //if (IEnumerableType == toType && IsPythonType(fromType)) return true;
+        //        //        // TODO: Figure out Clojure equivalent
+        //        //        //if (DelegateType.IsAssignableFrom(toType) && IsPythonType(fromType)) return true;
+        //        //        //if (IEnumerableType == toType && IsPythonType(fromType)) return true;
 
-//        //        //if (toType == typeof(IEnumerator))
-//        //        //{
-//        //        //    if (IsPythonType(fromType)) return true;
-//        //        //}
-//        //        //else if (toType.IsGenericType)
-//        //        //{
-//        //        //    Type genTo = toType.GetGenericTypeDefinition();
-//        //        //    if (genTo == IEnumerableOfTType)
-//        //        //    {
-//        //        //        return IEnumerableOfObjectType.IsAssignableFrom(fromType) ||
-//        //        //            IEnumerableType.IsAssignableFrom(fromType) ||
-//        //        //            fromType == typeof(OldInstance);
-//        //        //    }
-//        //        //    else if (genTo == typeof(System.Collections.Generic.IEnumerator<>))
-//        //        //    {
-//        //        //        if (IsPythonType(fromType)) return true;
-//        //        //    }
-//        //        //}
-//        //    }
+        //        //        //if (toType == typeof(IEnumerator))
+        //        //        //{
+        //        //        //    if (IsPythonType(fromType)) return true;
+        //        //        //}
+        //        //        //else if (toType.IsGenericType)
+        //        //        //{
+        //        //        //    Type genTo = toType.GetGenericTypeDefinition();
+        //        //        //    if (genTo == IEnumerableOfTType)
+        //        //        //    {
+        //        //        //        return IEnumerableOfObjectType.IsAssignableFrom(fromType) ||
+        //        //        //            IEnumerableType.IsAssignableFrom(fromType) ||
+        //        //        //            fromType == typeof(OldInstance);
+        //        //        //    }
+        //        //        //    else if (genTo == typeof(System.Collections.Generic.IEnumerator<>))
+        //        //        //    {
+        //        //        //        if (IsPythonType(fromType)) return true;
+        //        //        //    }
+        //        //        //}
+        //        //    }
 
-//        //    if (level == NarrowingLevel.All)
-//        //    {
-//        //        //__int__, __float__, __long__
-//        //        if (IsNumeric(fromType) && IsNumeric(toType)) return true;
-//        //   }
+        //        //    if (level == NarrowingLevel.All)
+        //        //    {
+        //        //        //__int__, __float__, __long__
+        //        //        if (IsNumeric(fromType) && IsNumeric(toType)) return true;
+        //        //   }
 
-//        //    if (toType.IsGenericType)
-//        //    {
-//        //        Type genTo = toType.GetGenericTypeDefinition();
-//        //        if (genTo == IListOfTType)
-//        //        {
-//        //            return IListOfObjectType.IsAssignableFrom(fromType);
-//        //        }
-//        //        else if (genTo == NullableOfTType)
-//        //        {
-//        //            if (fromType == typeof(DynamicNull) || CanConvertFrom(fromType, toType.GetGenericArguments()[0], level))
-//        //            {
-//        //                return true;
-//        //            }
-//        //        }
-//        //        else if (genTo == IDictOfTType)
-//        //        {
-//        //            return IDictionaryOfObjectType.IsAssignableFrom(fromType);
-//        //        }
-//        //    }
+        //        //    if (toType.IsGenericType)
+        //        //    {
+        //        //        Type genTo = toType.GetGenericTypeDefinition();
+        //        //        if (genTo == IListOfTType)
+        //        //        {
+        //        //            return IListOfObjectType.IsAssignableFrom(fromType);
+        //        //        }
+        //        //        else if (genTo == NullableOfTType)
+        //        //        {
+        //        //            if (fromType == typeof(DynamicNull) || CanConvertFrom(fromType, toType.GetGenericArguments()[0], level))
+        //        //            {
+        //        //                return true;
+        //        //            }
+        //        //        }
+        //        //        else if (genTo == IDictOfTType)
+        //        //        {
+        //        //            return IDictionaryOfObjectType.IsAssignableFrom(fromType);
+        //        //        }
+        //        //    }
 
-//        //    if (fromType == BigIntegerType && toType == Int64Type) return true;
-//        //    if (fromType == BigIntType && toType == Int64Type) return true;
-//        //    if (toType.IsEnum && fromType == Enum.GetUnderlyingType(toType)) return true;
+        //        //    if (fromType == BigIntegerType && toType == Int64Type) return true;
+        //        //    if (fromType == BigIntType && toType == Int64Type) return true;
+        //        //    if (toType.IsEnum && fromType == Enum.GetUnderlyingType(toType)) return true;
 
-//        //    return false;
-//        //}
+        //        //    return false;
+        //        //}
 
-//        // TODO: Merge with equivalent in clojure.lang.Util
-//        internal static bool IsNumeric(Type t)
-//        {
-//            if (t.IsEnum) return false;
+        //        // TODO: Merge with equivalent in clojure.lang.Util
+        //        internal static bool IsNumeric(Type t)
+        //        {
+        //            if (t.IsEnum) return false;
 
-//            switch (Type.GetTypeCode(t))
-//            {
-//                case TypeCode.DateTime:
-//                case TypeCode.DBNull:
-//                case TypeCode.Char:
-//                case TypeCode.Empty:
-//                case TypeCode.String:
-//                case TypeCode.Boolean:
-//                    return false;
-//                case TypeCode.Object:
-//                    return t == BigIntType || t == BigIntegerType || t == BigDecimalType;
-//                default:
-//                    return true;
-//            }
-//        }
+        //            switch (Type.GetTypeCode(t))
+        //            {
+        //                case TypeCode.DateTime:
+        //                case TypeCode.DBNull:
+        //                case TypeCode.Char:
+        //                case TypeCode.Empty:
+        //                case TypeCode.String:
+        //                case TypeCode.Boolean:
+        //                    return false;
+        //                case TypeCode.Object:
+        //                    return t == BigIntType || t == BigIntegerType || t == BigDecimalType;
+        //                default:
+        //                    return true;
+        //            }
+        //        }
 
-//        // ripped off from IPy
-//        private static bool HasImplicitConversion(Type fromType, Type toType)
-//        {
-//            return
-//                HasImplicitConversionWorker(fromType, fromType, toType) ||
-//                HasImplicitConversionWorker(toType, fromType, toType);
-//        }
+        //        // ripped off from IPy
+        //        private static bool HasImplicitConversion(Type fromType, Type toType)
+        //        {
+        //            return
+        //                HasImplicitConversionWorker(fromType, fromType, toType) ||
+        //                HasImplicitConversionWorker(toType, fromType, toType);
+        //        }
 
 
-//        // ripped off from IPy
-//        private static bool HasImplicitConversionWorker(Type lookupType, Type fromType, Type toType)
-//        {
-//            while (lookupType != null)
-//            {
-//                foreach (MethodInfo method in lookupType.GetMethods())
-//                {
-//                    if (method.Name == "op_Implicit" &&
-//                        method.GetParameters()[0].ParameterType.IsAssignableFrom(fromType) &&
-//                        toType.IsAssignableFrom(method.ReturnType))
-//                    {
-//                        return true;
-//                    }
-//                }
-//                lookupType = lookupType.BaseType;
-//            }
-//            return false;
+        //        // ripped off from IPy
+        //        private static bool HasImplicitConversionWorker(Type lookupType, Type fromType, Type toType)
+        //        {
+        //            while (lookupType != null)
+        //            {
+        //                foreach (MethodInfo method in lookupType.GetMethods())
+        //                {
+        //                    if (method.Name == "op_Implicit" &&
+        //                        method.GetParameters()[0].ParameterType.IsAssignableFrom(fromType) &&
+        //                        toType.IsAssignableFrom(method.ReturnType))
+        //                    {
+        //                        return true;
+        //                    }
+        //                }
+        //                lookupType = lookupType.BaseType;
+        //            }
+        //            return false;
         //        }
 
 

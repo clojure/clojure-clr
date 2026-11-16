@@ -158,7 +158,7 @@ namespace clojure.lang.CljCompiler.Ast
                 if (brd.ElementType.IsValueType)
                     ilg.Emit(OpCodes.Box, brd.ElementType);
 
-                if (brd.BindingType.IsPrimitive)
+                if (HostExpr.IsPrimitiveOrDecimal(brd.BindingType))
                     HostExpr.EmitUnboxArg(objx, ilg, brd.BindingType);
 
                 if (brd.Binding.IsArg)
@@ -215,7 +215,7 @@ namespace clojure.lang.CljCompiler.Ast
             {
                 i++;
                 Expr e = ha.ArgExpr;
-                Type argType = e.HasClrType && e.ClrType is not null && e.ClrType.IsPrimitive ? e.ClrType : typeof(object);
+                Type argType = e.HasClrType && e.ClrType is not null && HostExpr.IsPrimitiveOrDecimal(e.ClrType) ? e.ClrType : typeof(object);
 
                 switch (ha.ParamType)
                 {
@@ -286,7 +286,7 @@ namespace clojure.lang.CljCompiler.Ast
             {
                 i++;
                 Expr e = ha.ArgExpr;
-                Type argType = e.HasClrType && e.ClrType != null && e.ClrType.IsPrimitive ? e.ClrType : typeof(object);
+                Type argType = e.HasClrType && e.ClrType != null && HostExpr.IsPrimitiveOrDecimal(e.ClrType) ? e.ClrType : typeof(object);
 
                 switch (ha.ParamType)
                 {
@@ -443,7 +443,7 @@ namespace clojure.lang.CljCompiler.Ast
                             EmitByRefArg(ha, objx, ilg);
                         }
                         else if (bindingType.IsAssignableFrom(elementType) ||
-                                 (bindingType.IsPrimitive && elementType.IsPrimitive))
+                                 (HostExpr.IsPrimitiveOrDecimal(bindingType) && HostExpr.IsPrimitiveOrDecimal(elementType)))
                         {
                             LocalBuilder tempLocal = ilg.DeclareLocal(elementType);
 

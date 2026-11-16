@@ -175,6 +175,12 @@ namespace clojure.lang
             return x == y;
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "ClojureJVM name match")]
+        public static bool equiv(decimal x, decimal y)
+        {
+            return x == y;
+        }
+
 
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "ClojureJVM name match")]
         public static bool pcequiv(object k1, object k2)
@@ -1019,6 +1025,7 @@ namespace clojure.lang
                 case TypeCode.UInt16:
                 case TypeCode.UInt32:
                 case TypeCode.UInt64:
+                case TypeCode.Decimal:
                     return true;
             }
             return false;

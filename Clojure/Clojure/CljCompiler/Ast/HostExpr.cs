@@ -433,6 +433,11 @@ namespace clojure.lang.CljCompiler.Ast
 
         #region Code generation
 
+        public static bool IsPrimitiveOrDecimal(Type t)
+        {
+            return t.IsPrimitive || t == typeof(decimal);
+        }
+
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "Standard API")]
         internal static void EmitBoxReturn(ObjExpr objx, CljILGen ilg, Type returnType)
 
@@ -451,7 +456,7 @@ namespace clojure.lang.CljCompiler.Ast
 
         internal static void EmitUnboxArg(CljILGen ilg, Type paramType)
         {
-            if (paramType.IsPrimitive)
+            if (IsPrimitiveOrDecimal(paramType))
             {
                 MethodInfo m;
                 if (paramType == typeof(bool))
