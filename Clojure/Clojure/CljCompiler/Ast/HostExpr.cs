@@ -438,6 +438,58 @@ namespace clojure.lang.CljCompiler.Ast
             return t.IsPrimitive || t == typeof(decimal);
         }
 
+        public static object ConvertToPrimitiveOrDecimal(Type targetType, object val)
+        {
+            if (targetType == typeof(bool))
+                return RT.booleanCast(val);
+            if (targetType == typeof(char))
+                return RT.charCast(val);
+            if (targetType == typeof(IntPtr))
+                return RT.intPtrCast(val);
+            if (targetType == typeof(UIntPtr))
+                return RT.uintPtrCast(val);
+            var typeCode = Type.GetTypeCode(targetType);
+            if (RT.booleanCast(RT.UncheckedMathVar.deref()))
+            {
+                return typeCode switch
+                {
+                    TypeCode.SByte => RT.uncheckedSByteCast(val),
+                    TypeCode.Byte => RT.uncheckedByteCast(val),
+                    TypeCode.Int16 => RT.uncheckedShortCast(val),
+                    TypeCode.UInt16 => RT.uncheckedUShortCast(val),
+                    TypeCode.Int32 => RT.uncheckedIntCast(val),
+                    TypeCode.UInt32 => RT.uncheckedUIntCast(val),
+                    TypeCode.Int64 => RT.uncheckedLongCast(val),
+                    TypeCode.UInt64 => RT.uncheckedULongCast(val),
+                    TypeCode.Single => RT.uncheckedFloatCast(val),
+                    TypeCode.Double => RT.uncheckedDoubleCast(val),
+                    TypeCode.Char => RT.uncheckedCharCast(val),
+                    TypeCode.Decimal => RT.uncheckedDecimalCast(val),
+                    _ => throw new ArgumentOutOfRangeException(nameof(targetType), targetType, string.Format("Don't know how to handle typeCode {0} for paramType", typeCode)),
+                };
+            }
+            else
+            {
+                return typeCode switch
+                {
+                    TypeCode.SByte => RT.sbyteCast(val),
+                    TypeCode.Byte => RT.byteCast(val),
+                    TypeCode.Int16 => RT.shortCast(val),
+                    TypeCode.UInt16 => RT.ushortCast(val),
+                    TypeCode.Int32 => RT.intCast(val),
+                    TypeCode.UInt32 => RT.uintCast(val),
+                    TypeCode.Int64 => RT.longCast(val),
+                    TypeCode.UInt64 => RT.ulongCast(val),
+                    TypeCode.Single => RT.floatCast(val),
+                    TypeCode.Double => RT.doubleCast(val),
+                    TypeCode.Char => RT.charCast(val),
+                    TypeCode.Decimal => RT.decimalCast(val),
+                    _ => throw new ArgumentOutOfRangeException(nameof(targetType), targetType, string.Format("Don't know how to handle typeCode {0} for paramType", typeCode)),
+                };
+            }
+        }
+
+
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "Standard API")]
         internal static void EmitBoxReturn(ObjExpr objx, CljILGen ilg, Type returnType)
 

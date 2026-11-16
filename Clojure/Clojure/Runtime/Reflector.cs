@@ -710,16 +710,19 @@ namespace clojure.lang
 
         private static object BoxArg(ParameterInfo pinfo, object arg)
         {
-            if (arg == null)
-                return arg;
+            // No need to pass a value to an out only.
+            if (pinfo.IsOut && !pinfo.IsIn)
+                return null;
 
             Type paramType = pinfo.ParameterType;
-            //Type argType = arg.GetType();
+            if (paramType.IsByRef)
+                paramType = paramType.GetElementType();
 
-            if (!paramType.IsPrimitive)
+            if (!HostExpr.IsPrimitiveOrDecimal(paramType))
                 return arg;
 
-            return Convert.ChangeType(arg, pinfo.ParameterType);  // don't know yet what we need here
+            // paramType is primitive.  We need to convert to match
+            return HostExpr.ConvertToPrimitiveOrDecimal(paramType, arg);
         }
 
         private static bool IsCongruent(ParameterInfo[] pinfos, object[] args)
