@@ -97,19 +97,32 @@ namespace clojure.lang
         {
             Type t = target.GetType();
             FieldInfo field = GetField(t, fieldName, false);
+
+
             if (field != null)
             {
                 if (field.IsInitOnly)
                 {
                     throw new InvalidOperationException(String.Format("Attempt to set readonly field {0} in class {1}", field.Name, field.DeclaringType));
                 }
-                field.SetValue(target, val);
+                object converted = HostExpr.IsPrimitiveOrDecimal(field.FieldType)
+                    ? HostExpr.ConvertToPrimitiveOrDecimal(field.FieldType, val)
+                    : val;
+                field.SetValue(target, converted);
                 return val;
             }
             PropertyInfo prop = GetProperty(t, fieldName, false);
             if (prop != null)
             {
-                prop.SetValue(target, val, []);
+                if (prop.GetSetMethod(false) is null)
+                {
+                    throw new InvalidOperationException(String.Format("Attempt to set readonly property {0} in class {1}", prop.Name, prop.DeclaringType));
+                }
+                object converted = HostExpr.IsPrimitiveOrDecimal(prop.PropertyType)
+                    ? HostExpr.ConvertToPrimitiveOrDecimal(prop.PropertyType, val)
+                    : val;
+
+                prop.SetValue(target, converted, []);
                 return val;
             }
             throw new ArgumentException(String.Format("No matching field/property found: {0} for {1}", fieldName, t));

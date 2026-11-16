@@ -57,6 +57,14 @@ namespace clojure.lang.CljCompiler.Ast
                 if (target is not AssignableExpr ae)
                     throw new ParseException("Invalid assignment target");
 
+                if ((ae is InstanceFieldExpr ife && (ife.MemberInfo?.IsInitOnly ?? false))
+                    || (ae is StaticFieldExpr sfe && (sfe.MemberInfo?.IsInitOnly ?? false))
+                    || (ae is InstancePropertyExpr ipe && (ipe.MemberInfo is not null && ipe.MemberInfo.GetSetMethod(false) is null))
+                    || (ae is StaticPropertyExpr spe && (spe.MemberInfo is not null && spe.MemberInfo.GetSetMethod(false) is null)))
+                {
+                    throw new InvalidOperationException("Cannot assign to a readonly field or property");
+                }
+
                 ObjMethod method = (ObjMethod)Compiler.MethodVar.deref();
 
                 if (target is LocalBindingExpr lbe && lbe.Binding.IsByRef && !method.Locals.containsKey(lbe.Binding))

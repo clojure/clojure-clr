@@ -218,10 +218,6 @@ namespace clojure.lang.CljCompiler.Ast
 
         protected override void EmitSet(CljILGen ilg)
         {
-            if (_tinfo.IsInitOnly)
-            {
-                throw new InvalidOperationException(String.Format("Attempt to set readonly field {0} in class {1}", _tinfo.Name, _tinfo.DeclaringType));
-            }
             ilg.MaybeEmitVolatileOp(_tinfo);
             ilg.EmitFieldSet(_tinfo);
         }
@@ -232,15 +228,15 @@ namespace clojure.lang.CljCompiler.Ast
 
         public override object EvalAssign(Expr val)
         {
-            object target = _target.Eval();
-            object e = val.Eval();
-
-            if (_tinfo.IsInitOnly)
+            if (_tinfo is null)
             {
-                throw new InvalidOperationException(String.Format("Attempt to set readonly field {0} in class {1}", _tinfo.Name, _targetType));
+                return Reflector.SetInstanceFieldOrProperty(_target.Eval(), _memberName, val.Eval());
             }
 
-            _tinfo.SetValue(target, e);
+            object target = _target.Eval();
+            object e = val.Eval();
+            object converted = HostExpr.IsPrimitiveOrDecimal(FieldType) ? HostExpr.ConvertToPrimitiveOrDecimal(FieldType, e) : e;
+            _tinfo.SetValue(target, converted);
             return e;
         }
 
@@ -298,7 +294,8 @@ namespace clojure.lang.CljCompiler.Ast
         {
             object target = _target.Eval();
             object e = val.Eval();
-            _tinfo.SetValue(target, e, []);
+            object converted = HostExpr.IsPrimitiveOrDecimal(FieldType) ? HostExpr.ConvertToPrimitiveOrDecimal(FieldType, e) : e;
+            _tinfo.SetValue(target, converted, []);
             return e;
         }
 
