@@ -411,28 +411,35 @@ namespace clojure.lang
             return allSame ? firstType : defaultType;
         }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "<Pending>")]
-        private static MethodBase GetMatchingMethodAux(Type targetType, object[] actualArgs, IList<MethodBase> methods, string methodName, bool isStatic)
+        private static MethodBase GetMatchingMethodAux(Type targetType, object[] actualArgs, IList<MethodBase> methods, string methodName, bool isStatic, out BindingTarget bindingTarget)
         {
             int argCount = actualArgs.Length;
 
             if (methods.Count == 0)
+            {
+                bindingTarget = null;
                 return null;
+            }
 
-            //if (methods.Count == 1)
-            //    return methods[0];
+            if (methods.Count == 1)
+            {
+                bindingTarget = null;
+                return methods[0];
+            }
 
             List<DynamicMetaObject> argsPlus = new(argCount + (isStatic ? 0 : 1));
             if (!isStatic)
                 argsPlus.Add(new DynamicMetaObject(Expression.Default(targetType), BindingRestrictions.Empty));
 
             foreach (object arg in actualArgs)
-                argsPlus.Add(new DynamicMetaObject(Expression.Default(arg.GetType()), BindingRestrictions.Empty, arg));
+                argsPlus.Add(new DynamicMetaObject(Expression.Default(arg?.GetType() ?? typeof(object)), BindingRestrictions.Empty, arg));
 
             ClojureOverloadResolverFactory factory = ClojureContext.Default.SharedOverloadResolverFactory;
             DefaultOverloadResolver res = factory.CreateOverloadResolver(argsPlus, new CallSignature(argCount), isStatic ? CallTypes.None : CallTypes.ImplicitInstance);
 
             BindingTarget bt = res.ResolveOverload(methodName, methods, NarrowingLevel.None, NarrowingLevel.All);
+
+            bindingTarget = bt;
             if (bt.Success)
                 return bt.Overload.ReflectionInfo;
 
@@ -573,9 +580,9 @@ namespace clojure.lang
 
         public static object InvokeConstructor(Type t, object[] args)
         {
-            //  TODO: Replace with GetContructors/GetMatchingMethodAux
-            IEnumerable<ConstructorInfo> einfos = t.GetConstructors().Where(ci => ci.GetParameters().Length == args.Length);
-            List<ConstructorInfo> infos = [.. einfos];
+
+            List<MethodBase> infos = GetConstructors(t, args.Length);
+
 
             if (infos.Count == 0)
             {
@@ -586,29 +593,25 @@ namespace clojure.lang
             }
             else if (infos.Count == 1)
             {
-                ConstructorInfo info = infos[0];
+                ConstructorInfo info = infos[0] as ConstructorInfo;
                 return info.Invoke(BoxArgs(info.GetParameters(), args));
             }
             else
             {
-                ConstructorInfo info = null;
-
-                // More than one with correct arity.  Find best match.
-                ConstructorInfo found = null;
-                foreach (ConstructorInfo ci in infos)
+                if (GetMatchingMethodAux(t, args, infos, "_ctor", true, out BindingTarget bt) is not ConstructorInfo info)
                 {
-                    ParameterInfo[] pinfos = ci.GetParameters();
-                    if (IsCongruent(pinfos, args))
+                    if (bt?.Result == BindingResult.AmbiguousMatch)
                     {
-                        if (found == null || Subsumes(pinfos, found.GetParameters()))
-                            found = ci;
+                        var sigs = bt.AmbiguousMatches.Select(mc => mc.Overload);
+                        var methodStrs = sigs.Select(ov => $"{t.Name}({string.Join(", ", ov.Parameters.Select(p => p.ParameterType.Name))})");
+                        throw new InvalidOperationException($"Multiple matches for constructor for type: {Util.NameForType(t)} with the correct argument type(s). Matching constructors: {string.Join(", ", methodStrs)}");
                     }
+                    else
+                    {
+                        throw new InvalidOperationException($"Cannot find c-tor for type: {Util.NameForType(t)} with the correct argument type(s)");
+                    }
+
                 }
-                info = found;
-
-
-                if (info == null)
-                    throw new InvalidOperationException(string.Format("Cannot find c-tor for type: {0} with the correct argument type", Util.NameForType(t)));
 
                 return info.Invoke(BoxArgs(info.GetParameters(), args));
             }
@@ -648,22 +651,23 @@ namespace clojure.lang
                 info = (MethodInfo)infos[0];
             else
             {
-                // More than one with correct arity.  Find best match.
-                MethodInfo found = null;
-                foreach (MethodInfo mi in infos.Cast<MethodInfo>())
-                {
-                    ParameterInfo[] pinfos = mi.GetParameters();
-                    if (IsCongruent(pinfos, args))
-                    {
-                        if (found == null || Subsumes(pinfos, found.GetParameters()))
-                            found = mi;
-                    }
-                }
-                info = found;
-            }
+                info = GetMatchingMethodAux(targetType, args, infos, methodName, t != null, out BindingTarget bt) as MethodInfo;
 
-            if (info == null)
-                throw new InvalidOperationException(string.Format("Cannot find {0} method named {1} for type: {2} with the correct argument type", (t == null ? "instance" : "static"), methodName, t.Name));
+                if (info is null)
+                {
+                    if (bt?.Result == BindingResult.AmbiguousMatch)
+                    {
+                        var sigs = bt.AmbiguousMatches.Select(mc => mc.Overload);
+                        var methodStrs = sigs.Select(ov => $"{ov.Name}({string.Join(", ", ov.Parameters.Select(p => p.ParameterType.Name))})");
+                        throw new InvalidOperationException($"Multiple matches for method {Util.NameForType(t)}.{methodName}. Matching methods: {string.Join(", ", methodStrs)}");
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException($"Cannot find {(t == null ? "instance" : "static")} method named {methodName} for type: {t.Name} with the correct argument type");
+                    }
+
+                }
+            }
 
             return InvokeMethod(info, target, args);
 
@@ -686,30 +690,6 @@ namespace clojure.lang
 
         #region  Method matching
 
-        internal static bool Subsumes(ParameterInfo[] c1, ParameterInfo[] c2)
-        {
-            //presumes matching lengths
-            Boolean better = false;
-            for (int i = 0; i < c1.Length; i++)
-            {
-                Type t1 = c1[i].ParameterType;
-                Type t2 = c2[i].ParameterType;
-                if (t1 != t2)// || c2[i].isPrimitive() && c1[i] == Object.class))
-                {
-                    if (!t1.IsPrimitive && t2.IsPrimitive
-                       //|| Number.class.isAssignableFrom(c1[i]) && c2[i].isPrimitive()
-                       ||
-                       t2.IsAssignableFrom(t1))
-                        better = true;
-                    else
-                        return false;
-                }
-            }
-            return better;
-        }
-
-
-
         public static object[] BoxArgs(ParameterInfo[] pinfos, object[] args)
         {
             if (pinfos.Length == 0)
@@ -719,7 +699,6 @@ namespace clojure.lang
                 ret[i] = BoxArg(pinfos[i], args[i]);
             return ret;
         }
-
 
         private static object BoxArg(ParameterInfo pinfo, object arg)
         {
@@ -738,32 +717,6 @@ namespace clojure.lang
             return HostExpr.ConvertToPrimitiveOrDecimal(paramType, arg);
         }
 
-        private static bool IsCongruent(ParameterInfo[] pinfos, object[] args)
-        {
-            bool ret = false;
-            if (args == null)
-                return pinfos.Length == 0;
-            if (pinfos.Length == args.Length)
-            {
-                ret = true;
-                for (int i = 0; ret && i < pinfos.Length; i++)
-                {
-                    object arg = args[i];
-                    Type argType = (arg?.GetType());
-                    Type paramType = pinfos[i].ParameterType;
-                    ret = ParamArgTypeMatch(paramType, argType);
-                }
-            }
-
-            return ret;
-        }
-
-        internal static bool ParamArgTypeMatch(Type paramType, Type argType)
-        {
-            if (argType == null)
-                return !paramType.IsPrimitive;
-            return AreAssignable(paramType, argType);
-        }
 
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "ClojureJVM name match")]
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "Standard API")]
@@ -780,51 +733,6 @@ namespace clojure.lang
             ////else if (x is Single)
             ////    return (double)(float)x;
             return x;
-        }
-
-        #endregion
-
-        #region Type assignment checks
-
-        // Stolen from DLR TypeUtils
-        internal static bool AreAssignable(Type dest, Type src)
-        {
-            if (dest == src)
-            {
-                return true;
-            }
-            if (dest.IsAssignableFrom(src))
-            {
-                return true;
-            }
-            if (dest.IsArray && src.IsArray && dest.GetArrayRank() == src.GetArrayRank() && AreReferenceAssignable(dest.GetElementType(), src.GetElementType()))
-            {
-                return true;
-            }
-            if (src.IsArray && dest.IsGenericType &&
-                (dest.GetGenericTypeDefinition() == typeof(System.Collections.Generic.IEnumerable<>)
-                || dest.GetGenericTypeDefinition() == typeof(System.Collections.Generic.IList<>)
-                || dest.GetGenericTypeDefinition() == typeof(System.Collections.Generic.ICollection<>))
-                && dest.GetGenericArguments()[0] == src.GetElementType())
-            {
-                return true;
-            }
-            return false;
-        }
-
-        // Stolen from DLR TypeUtils
-        internal static bool AreReferenceAssignable(Type dest, Type src)
-        {
-            // WARNING: This actually implements "Is this identity assignable and/or reference assignable?"
-            if (dest == src)
-            {
-                return true;
-            }
-            if (!dest.IsValueType && !src.IsValueType && AreAssignable(dest, src))
-            {
-                return true;
-            }
-            return false;
         }
 
         #endregion
